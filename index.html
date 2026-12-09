@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PassGuard — Проверка и генерация надёжных паролей</title>
+    <style>
+        :root {
+            --bg-main: #0a162e;
+            --bg-card: #11254a;
+            --accent: #2a7de1;
+            --accent-hover: #1d64bd;
+            --cyan: #6eb4ff;
+            --text-main: #ffffff;
+            --text-muted: #a8bbd8;
+            --danger: #ff4d4f;
+            --warning: #faad14;
+            --success: #52c41a;
+            --border: #1e3c73;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background-color: rgba(17, 37, 74, 0.85);
+            border-bottom: 1px solid var(--border);
+            padding: 18px 24px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 26px;
+            color: var(--cyan);
+            letter-spacing: 0.5px;
+        }
+
+        header p {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        main {
+            max-width: 1100px;
+            width: 100%;
+            margin: 32px auto;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 28px;
+            flex: 1;
+        }
+
+        @media (max-width: 820px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 28px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card h2 {
+            font-size: 21px;
+            margin-bottom: 8px;
+            color: var(--cyan);
+        }
+
+        .card-desc {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            position: relative;
+            display: flex;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        input[type="text"], input[type="password"] {
+            width: 100%;
+            padding: 14px 48px 14px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus, input[type="password"]:focus {
+            border-color: var(--accent);
+        }
+
+        .toggle-btn {
+            position: absolute;
+            right: 12px;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 13px;
+            padding: 4px 6px;
+        }
+
+        .toggle-btn:hover {
+            color: var(--text-main);
+        }
+
+        .strength-bar-bg {
+            width: 100%;
+            height: 10px;
+            background-color: var(--bg-main);
+            border-radius: 6px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .strength-bar-fill {
+            height: 100%;
+            width: 0%;
+            background-color: var(--danger);
+            transition: width 0.3s ease, background-color 0.3s ease;
+        }
+
+        .strength-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            margin-bottom: 18px;
+        }
+
+        .strength-label {
+            font-weight: bold;
+        }
+
+        .crack-time {
+            color: var(--text-muted);
+        }
+
+        .tips-box {
+            background-color: rgba(10, 22, 46, 0.6);
+            border-radius: 8px;
+            padding: 16px;
+            flex: 1;
+        }
+
+        .tips-box h3 {
+            font-size: 15px;
+            margin-bottom: 10px;
+            color: var(--text-main);
+        }
+
+        .tips-list {
+            list-style: none;
+            font-size: 14px;
+        }
+
+        .tips-list li {
+            margin-bottom: 8px;
+            padding-left: 22px;
+            position: relative;
+            color: var(--text-muted);
+        }
+
+        .tips-list li::before {
+            content: "✖";
+            position: absolute;
+            left: 0;
+            color: var(--danger);
+            font-weight: bold;
+        }
+
+        .tips-list li.valid {
+            color: var(--text-main);
+        }
+
+        .tips-list li.valid::before {
+            content: "✔";
+            color: var(--success);
+        }
+
+        /* Generator styles */
+        .generated-display {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .generated-display input {
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 17px;
+            letter-spacing: 1px;
+            padding-right: 16px;
+        }
+
+        .btn {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 18px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .btn-full {
+            width: 100%;
+            margin-top: auto;
+            padding: 14px;
+            font-size: 16px;
+        }
+
+        .control-row {
+            margin-bottom: 18px;
+        }
+
+        .control-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 15px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            cursor: pointer;
+            background-color: rgba(10, 22, 46, 0.5);
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+        }
+
+        .checkbox-item:hover {
+            border-color: var(--border);
+        }
+
+        .checkbox-item input {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+        .security-banner {
+            max-width: 1100px;
+            width: calc(100% - 40px);
+            margin: 0 auto 24px auto;
+            background-color: rgba(42, 125, 225, 0.15);
+            border: 1px solid var(--accent);
+            border-radius: 10px;
+            padding: 14px 20px;
+            text-align: center;
+            font-size: 14px;
+            color: var(--cyan);
+        }
+
+        footer {
+            text-align: center;
+            padding: 16px;
+            font-size: 13px;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border);
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>PassGuard — Проверка и генерация надёжных паролей</h1>
+    <p>Индивидуальный проект по информатике • МБОУ Лицей № 103 «Гармония»</p>
+</header>
+
+<main>
+    <!-- Блок 1: Проверка надёжности -->
+    <section class="card">
+        <h2>01. Проверка надёжности пароля</h2>
+        <p class="card-desc">Введите пароль, чтобы оценить его криптостойкость и получить рекомендации по усилению.</p>
+
+        <div class="input-group">
+            <input type="text" id="checkInput" placeholder="Введите пароль для проверки..." oninput="evaluatePassword()">
+            <button class="toggle-btn" id="toggleVisBtn" onclick="toggleVisibility()">Скрыть</button>
+        </div>
+
+        <div class="strength-bar-bg">
+            <div class="strength-bar-fill" id="strengthBar"></div>
+        </div>
+
+        <div class="strength-meta">
+            <span class="strength-label" id="strengthLabel">Ожидание ввода...</span>
+            <span class="crack-time" id="crackTime">Время взлома: —</span>
+        </div>
+
+        <div class="tips-box">
+            <h3>Критерии безопасности и рекомендации:</h3>
+            <ul class="tips-list">
+                <li id="crit-len">Длина не менее 12 символов (минимум 8)</li>
+                <li id="crit-upper">Наличие заглавных латинских букв (A–Z)</li>
+                <li id="crit-lower">Наличие строчных латинских букв (a–z)</li>
+                <li id="crit-num">Наличие цифр (0–9)</li>
+                <li id="crit-sym">Наличие специальных символов (!@#$%^&*)</li>
+                <li id="crit-dict">Отсутствие простых комбинаций (123456, qwerty, password)</li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- Блок 2: Генератор паролей -->
+    <section class="card">
+        <h2>02. Генератор стойких паролей</h2>
+        <p class="card-desc">Настройте параметры и создайте случайную комбинацию символов в один клик.</p>
+
+        <div class="generated-display">
+            <input type="text" id="genOutput" readonly value="">
+            <button class="btn" id="copyBtn" onclick="copyPassword()">Копировать</button>
+        </div>
+
+        <div class="control-row">
+            <div class="control-header">
+                <span>Длина пароля:</span>
+                <strong id="lenVal" style="color: var(--cyan);">14 символов</strong>
+            </div>
+            <input type="range" id="lenSlider" min="6" max="32" value="14" oninput="updateLenLabel(); generatePassword();">
+        </div>
+
+        <div class="checkbox-group">
+            <label class="checkbox-item">
+                <input type="checkbox" id="optUpper" checked onchange="generatePassword()">
+                <span>Заглавные (A–Z)</span>
+            </label>
+            <label class="checkbox-item">
+                <input type="checkbox" id="optLower" checked onchange="generatePassword()">
+                <span>Строчные (a–z)</span>
+            </label>
+            <label class="checkbox-item">
+                <input type="checkbox" id="optNums" checked onchange="generatePassword()">
+                <span>Цифры (0–9)</span>
+            </label>
+            <label class="checkbox-item">
+                <input type="checkbox" id="optSyms" checked onchange="generatePassword()">
+                <span>Спецсимволы (!@#$)</span>
+            </label>
+        </div>
+
+        <button class="btn btn-full" onclick="generatePassword()">Сгенерировать новый пароль</button>
+    </section>
+</main>
+
+<div class="security-banner">
+    🔒 Безопасность гарантирована: все вычисления выполняются локально в вашем браузере. Введённые пароли не передаются на сервер и нигде не сохраняются.
+</div>
+
+<footer>
+    Автор проекта: Кузнецов Роман, 10 «Л» класс • Руководитель: Балушкин А. И. • 2026 г.
+</footer>
+
+<script>
+    const commonPasswords = [
+        "123456", "12345678", "123456789", "qwerty", "password",
+        "111111", "123123", "admin", "letmein", "welcome", "12345"
+    ];
+
+    function toggleVisibility() {
+        const input = document.getElementById("checkInput");
+        const btn = document.getElementById("toggleVisBtn");
+        if (input.type === "text") {
+            input.type = "password";
+            btn.textContent = "Показать";
+        } else {
+            input.type = "text";
+            btn.textContent = "Скрыть";
+        }
+    }
+
+    function setCrit(id, isValid) {
+        const el = document.getElementById(id);
+        if (isValid) {
+            el.classList.add("valid");
+        } else {
+            el.classList.remove("valid");
+        }
+    }
+
+    function evaluatePassword() {
+        const pwd = document.getElementById("checkInput").value;
+        const bar = document.getElementById("strengthBar");
+        const label = document.getElementById("strengthLabel");
+        const crackTime = document.getElementById("crackTime");
+
+        if (!pwd) {
+            bar.style.width = "0%";
+            label.textContent = "Ожидание ввода...";
+            label.style.color = "#ffffff";
+            crackTime.textContent = "Время взлома: —";
+            ["crit-len", "crit-upper", "crit-lower", "crit-num", "crit-sym", "crit-dict"].forEach(id => setCrit(id, false));
+            return;
+        }
+
+        const hasLen = pwd.length >= 12;
+        const hasMinLen = pwd.length >= 8;
+        const hasUpper = /[A-ZА-ЯЁ]/.test(pwd);
+        const hasLower = /[a-zа-яё]/.test(pwd);
+        const hasNum = /[0-9]/.test(pwd);
+        const hasSym = /[^A-Za-zА-Яа-яЁё0-9]/.test(pwd);
+        const isNotCommon = !commonPasswords.some(bad => pwd.toLowerCase().includes(bad));
+
+        setCrit("crit-len", hasLen);
+        setCrit("crit-upper", hasUpper);
+        setCrit("crit-lower", hasLower);
+        setCrit("crit-num", hasNum);
+        setCrit("crit-sym", hasSym);
+        setCrit("crit-dict", isNotCommon);
+
+        let score = 0;
+        if (hasMinLen) score += 1;
+        if (hasLen) score += 1;
+        if (hasUpper) score += 1;
+        if (hasLower) score += 1;
+        if (hasNum) score += 1;
+        if (hasSym) score += 1;
+        if (!isNotCommon) score = Math.min(score, 1);
+
+        if (score <= 2) {
+            bar.style.width = "25%";
+            bar.style.backgroundColor = "#ff4d4f";
+            label.textContent = "Очень слабый пароль";
+            label.style.color = "#ff4d4f";
+            crackTime.textContent = "Время взлома: менее 1 секунды";
+        } else if (score <= 4) {
+            bar.style.width = "55%";
+            bar.style.backgroundColor = "#faad14";
+            label.textContent = "Средняя надёжность";
+            label.style.color = "#faad14";
+            crackTime.textContent = "Время взлома: около 3 дней";
+        } else if (score === 5) {
+            bar.style.width = "80%";
+            bar.style.backgroundColor = "#2a7de1";
+            label.textContent = "Хороший пароль";
+            label.style.color = "#6eb4ff";
+            crackTime.textContent = "Время взлома: ~5 лет";
+        } else {
+            bar.style.width = "100%";
+            bar.style.backgroundColor = "#52c41a";
+            label.textContent = "Высокая надёжность";
+            label.style.color = "#52c41a";
+            crackTime.textContent = "Время взлома: более 1000 лет";
+        }
+    }
+
+    function updateLenLabel() {
+        const val = document.getElementById("lenSlider").value;
+        document.getElementById("lenVal").textContent = val + " символов";
+    }
+
+    function generatePassword() {
+        const len = parseInt(document.getElementById("lenSlider").value, 10);
+        const useUpper = document.getElementById("optUpper").checked;
+        const useLower = document.getElementById("optLower").checked;
+        const useNums = document.getElementById("optNums").checked;
+        const useSyms = document.getElementById("optSyms").checked;
+
+        const upperChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        const lowerChars = "abcdefghijklmnopqrstuvwxyz";
+        const numChars = "0123456789";
+        const symChars = "!@#$%^&*()_+-=[]{}|;:,.<>?";
+
+        let pool = "";
+        if (useUpper) pool += upperChars;
+        if (useLower) pool += lowerChars;
+        if (useNums) pool += numChars;
+        if (useSyms) pool += symChars;
+
+        if (!pool) {
+            document.getElementById("optLower").checked = true;
+            pool = lowerChars;
+        }
+
+        let result = "";
+        const randomValues = new Uint32Array(len);
+        window.crypto.getRandomValues(randomValues);
+
+        for (let i = 0; i < len; i++) {
+            result += pool[randomValues[i] % pool.length];
+        }
+
+        document.getElementById("genOutput").value = result;
+    }
+
+    function copyPassword() {
+        const output = document.getElementById("genOutput");
+        const btn = document.getElementById("copyBtn");
+        navigator.clipboard.writeText(output.value).then(() => {
+            btn.textContent = "Скопировано!";
+            setTimeout(() => {
+                btn.textContent = "Копировать";
+            }, 1500);
+        });
+    }
+
+    // Generate initial password on load
+    window.onload = () => {
+        generatePassword();
+    };
+</script>
+
+</body>
+</html>
